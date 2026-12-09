@@ -42,7 +42,7 @@ delivery fails on Elysium.
 |---|---|
 | `command not found: cast` | Foundry is not installed or not on `PATH`. See [getfoundry.sh](https://getfoundry.sh/introduction/installation) |
 | Push succeeded, price did not change after 2 minutes | The Elysium delivery failed, usually for gas, or the Receiver refused it. Find it on the [Elysium testnet explorer](https://explorer-elysium-testnet.t.conduit.xyz/address/0x12DdFB5e2Bf3544B5BE0Ac5aC9437d3c81fAdF47), then push again |
-| `429` or `rate limited` | Public RPC limits. Wait, or use dedicated nodes (see the README) |
+| `429` or `rate limited` | Public RPC limits. Wait, or use your own nodes (see the README) |
 | `cast balance` on Elysium stays 0 after `depositEth` | The deposit takes the bridge delay. Check again after 2 minutes |
 | `forge create` prints an address other than `$BEACON` | The key sent another HyperEVM transaction in between. Deploy both contracts again |
 | Push overpaid, refund missing on HyperEVM | Refunds go to the pusher's address on Elysium, not HyperEVM |

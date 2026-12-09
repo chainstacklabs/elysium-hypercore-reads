@@ -31,8 +31,8 @@ a `staticcall` to address `0x807` with a market index returns that market's orac
 works because every HyperEVM node also runs HyperCore and answers from its own copy.
 
 Elysium nodes run Nitro, not HyperCore, so the same call on Elysium has nothing to answer it.
-Kinetiq [plans a HyperCore precompile](https://elysium.kinetiq.xyz/docs/what-is-elysium) about four
-weeks after Elysium's mainnet launch.
+Kinetiq [plans a HyperCore precompile](https://elysium.kinetiq.xyz/docs/what-is-elysium) in a later
+upgrade. It was not live as of December 2026; once it is, read prices through it instead.
 
 ## How it works
 
@@ -46,7 +46,7 @@ contract can use it:
 2. The sequencer waits until the parent-chain block holding the message is safe from
    reorganisation, then includes it. That wait is sequencer configuration
    ([`delayed-sequencer`](https://github.com/OffchainLabs/nitro/blob/master/arbnode/delayed_sequencer.go)):
-   65–78 s on Elysium testnet. Mainnet may differ, so measure it there before relying on it.
+   65–78 s on Elysium testnet and about 10 s on mainnet.
 3. The child chain runs the message as a transaction, a
    [retryable ticket](https://docs.arbitrum.io/how-arbitrum-works/deep-dives/l1-to-l2-messaging#retryable-tickets),
    with gas the sender paid upfront on the parent chain.
@@ -75,12 +75,15 @@ anything not newer than what it holds.
 
 No server, signer or admin key is needed for the prices to be correct. Trust rests on HyperEVM
 and the bridge.
+A pusher still chooses which correct price lands. A ticket that fails on Elysium can be redeemed
+for up to a week, so a pusher can hold several and redeem the one it prefers, as long as it is
+newer than the stored price. `maxAge` limits how old that choice can be.
 
 ## Trade-offs
 
 | | Native precompile | This repo |
 |---|---|---|
-| Freshness | Live | Last push + bridge delay (65–78 s on testnet) |
+| Freshness | Live | Last push + bridge delay (about 10 s on mainnet, 65–78 s on testnet) |
 | Who pays | Reader, in gas | Pusher, in HYPE on HyperEVM |
 | Data | All of HyperCore | Perp oracle prices; more needs code |
 | Updates | Always current | Only when someone pushes |
@@ -222,10 +225,10 @@ forge create src/Beacon.sol:Beacon -r $H --broadcast \
 
 `BEACON` and `RECEIVER` now hold the new pair, so the commands above work on it unchanged.
 
-**Dedicated nodes.** The public RPCs are rate limited. An AI coding agent with the
+**Your own nodes.** The public RPCs are rate limited. An AI coding agent with the
 [Chainstack MCP server](https://docs.chainstack.com/docs/chainstack-mcp-server?utm_source=github&utm_medium=referral&utm_campaign=elysium-hypercore-reads) and an
 [API key](https://console.chainstack.com/user/settings/api-keys?utm_source=github&utm_medium=referral&utm_campaign=elysium-hypercore-reads) can request testnet HYPE and
-deploy dedicated HyperEVM and Elysium nodes. Use their URLs in place of `hyperevm_testnet` and
+deploy HyperEVM and Elysium nodes. Use their URLs in place of `hyperevm_testnet` and
 `elysium_testnet`, with `/evm` appended to the Hyperliquid node's URL.
 
 ```bash
@@ -239,11 +242,11 @@ claude mcp add --transport http chainstack https://mcp.chainstack.com/mcp \
 |---|---|
 | [Hyperliquid](https://hyperliquid.gitbook.io/hyperliquid-docs) | A blockchain built around a trading exchange. It runs HyperCore and HyperEVM under one consensus |
 | HyperCore | The exchange part: order books, balances and prices. Not an EVM, and has its own block numbers |
-| [HyperEVM](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperevm) | The smart-contract part of Hyperliquid. Coin HYPE, testnet chain ID 998 |
+| [HyperEVM](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperevm) | The smart-contract part of Hyperliquid. Coin HYPE, chain ID 999, testnet 998 |
 | [Precompile](https://www.evm.codes/precompiled) | A built-in contract at a fixed address, implemented by the chain itself |
 | [Perp](https://hyperliquid.gitbook.io/hyperliquid-docs/trading/perpetual-assets) | A perpetual futures market on HyperCore, numbered by its index in the market list |
 | [Oracle price](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/oracle) | The price HyperCore's validators publish per perp every 3 seconds, from large exchanges. The price this repo carries |
-| [Elysium](https://elysium.kinetiq.xyz/docs/what-is-elysium) | Kinetiq's Arbitrum Nitro chain with HyperEVM as its parent. Gas in HYPE, testnet chain ID 99801 |
+| [Elysium](https://elysium.kinetiq.xyz/docs/what-is-elysium) | Kinetiq's Arbitrum Nitro chain with HyperEVM as its parent. Gas in HYPE, chain ID 99901, testnet 99801; mainnet since Nov 9, 2026 |
 | [Arbitrum Nitro](https://docs.arbitrum.io/welcome/arbitrum-gentle-introduction) | The software behind Arbitrum and many other chains. Each settles to a parent chain and takes messages from it |
 | [Sequencer](https://docs.arbitrum.io/how-arbitrum-works/sequencer) | The node that orders a Nitro chain's transactions. Elysium's is run by Conduit |
 
