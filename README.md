@@ -46,7 +46,7 @@ contract can use it:
 2. The sequencer waits until the parent-chain block holding the message is safe from
    reorganisation, then includes it. That wait is sequencer configuration
    ([`delayed-sequencer`](https://github.com/OffchainLabs/nitro/blob/master/arbnode/delayed_sequencer.go)):
-   65–78 s on Elysium testnet and about 10 s on mainnet.
+   65–78 s on Elysium testnet; on mainnet it varies from a few seconds to about 40 s.
 3. The child chain runs the message as a transaction, a
    [retryable ticket](https://docs.arbitrum.io/how-arbitrum-works/deep-dives/l1-to-l2-messaging#retryable-tickets),
    with gas the sender paid upfront on the parent chain.
@@ -83,7 +83,7 @@ newer than the stored price. `maxAge` limits how old that choice can be.
 
 | | Native precompile | This repo |
 |---|---|---|
-| Freshness | Live | Last push + bridge delay (about 10 s on mainnet, 65–78 s on testnet) |
+| Freshness | Live | Last push + bridge delay (seconds to tens of seconds on mainnet, 65–78 s on testnet) |
 | Who pays | Reader, in gas | Pusher, in HYPE on HyperEVM |
 | Data | All of HyperCore | Perp oracle prices; more needs code |
 | Updates | Always current | Only when someone pushes |
