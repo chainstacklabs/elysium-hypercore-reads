@@ -7,8 +7,8 @@ pragma solidity 0.8.28;
 /// HyperEVM is the smart-contract chain beside it. A contract on HyperEVM reads
 /// HyperCore through precompiles, which are built-in functions at fixed addresses.
 ///
-/// Elysium has no such functions, which is why these prices must be read here and
-/// carried across. See Beacon.sol.
+/// Elysium mainnet has no such functions yet (December 2026), which is why these prices
+/// are read here and carried across. See Beacon.sol.
 ///
 /// Nothing here returns a default value. A failed read reverts, because a silent zero
 /// cannot be told apart from a real price of zero.
