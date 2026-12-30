@@ -16,23 +16,31 @@
 
 > **Experimental.** A testnet proof of concept, not audited. Do not use it in production.
 
-Contracts on HyperEVM can read HyperCore prices through precompiles. Contracts on Elysium
-cannot. This repository delivers those prices to Elysium without Elysium precompiles, using the
+Contracts on HyperEVM can read HyperCore prices through precompiles. Contracts on Elysium mainnet
+cannot yet. This repository delivers those prices without Elysium precompiles, using the
 parent-to-child messaging built into every Arbitrum Nitro chain.
+
+On Elysium testnet, native precompiles went live on December 17, 2026. Where they are live, use
+them instead of this repo.
 
 A working pair is live on testnet, and the [quick start](#quick-start) reads it with no key or
 funds. There is no mainnet deployment. New to these chains? See [terms](#terms) at the end.
 
-## Why Elysium can't read HyperCore
+## Why Elysium mainnet can't read HyperCore yet
 
 HyperEVM contracts read HyperCore through
 [precompiles](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm/interacting-with-hypercore):
 a `staticcall` to address `0x807` with a market index returns that market's oracle price. This
 works because every HyperEVM node also runs HyperCore and answers from its own copy.
 
-Elysium nodes run Nitro, not HyperCore, so the same call on Elysium has nothing to answer it.
-Kinetiq [plans a HyperCore precompile](https://elysium.kinetiq.xyz/docs/what-is-elysium) in a later
-upgrade. It was not live as of December 2026; once it is, read prices through it instead.
+Elysium nodes run Nitro, not HyperCore. On mainnet the same call has nothing to answer it and
+returns empty data (checked December 30, 2026).
+
+Kinetiq adds the answer in an upgrade called
+[EL1Read](https://elysium.kinetiq.xyz/docs/el1read), which serves the same addresses on Elysium. It
+is live on testnet, and Kinetiq's
+[library docs](https://github.com/kinetiq-research/elysium-lib/blob/main/docs/QUICKSTART.md) list
+mainnet as pending. The [quick start](#quick-start) shows how to check a network.
 
 ## How it works
 
@@ -46,7 +54,7 @@ contract can use it:
 2. The sequencer waits until the parent-chain block holding the message is safe from
    reorganisation, then includes it. That wait is sequencer configuration
    ([`delayed-sequencer`](https://github.com/OffchainLabs/nitro/blob/master/arbnode/delayed_sequencer.go)):
-   65–78 s on Elysium testnet; on mainnet it varies from a few seconds to about 40 s.
+   65–85 s on Elysium testnet; on mainnet it varies from a few seconds to about 40 s.
 3. The child chain runs the message as a transaction, a
    [retryable ticket](https://docs.arbitrum.io/how-arbitrum-works/deep-dives/l1-to-l2-messaging#retryable-tickets),
    with gas the sender paid upfront on the parent chain.
@@ -83,10 +91,12 @@ newer than the stored price. `maxAge` limits how old that choice can be.
 
 | | Native precompile | This repo |
 |---|---|---|
-| Freshness | Live | Last push + bridge delay (seconds to tens of seconds on mainnet, 65–78 s on testnet) |
+| Available on | Testnet; mainnet pending | Testnet; needs no chain upgrade, but no mainnet deployment |
+| Freshness | Under a second, [per Kinetiq](https://elysium.kinetiq.xyz/docs/hypercore-market-data) | Last push + bridge delay (seconds to tens of seconds on mainnet, 65–85 s on testnet) |
 | Who pays | Reader, in gas | Pusher, in HYPE on HyperEVM |
-| Data | All of HyperCore | Perp oracle prices; more needs code |
-| Updates | Always current | Only when someone pushes |
+| Data | Prices, order books, positions, balances and more | Perp oracle prices; more needs code |
+| Trust | Elysium's sequencer attests the data | HyperEVM and the bridge |
+| Using it in a transaction | The transaction must list each read in its [access list](https://github.com/kinetiq-research/elysium-lib/blob/main/docs/EL1READ.md#sending-transactions-that-read-hypercore-eip-2930-access-lists) | An ordinary contract call |
 
 It fits slow values like funding or staking rates, not trading. Lido uses the same pattern for
 its [wstETH rate on Optimism](https://docs.lido.fi/guides/verify-steth-on-optimism-upgrade-manual).
@@ -152,6 +162,15 @@ cast call $RECEIVER "priceOf(uint32,uint64)(uint64)" 0 300 -r elysium_testnet
 The last two numbers of `readingOf` are Unix seconds; their difference, 74 s, is that push's
 bridge delay. `priceOf` refuses the demo price because it is 7514 s old and the call allows 300.
 [Push](#push-and-deploy) to get a fresh one.
+
+**Compare with the native precompile.** It answers on Elysium testnet with the live price. On
+a network without EL1Read, `cast call` returns `0x`:
+
+```bash
+cast call 0x0000000000000000000000000000000000000807 \
+  "$(cast abi-encode "f(uint32)" 0)" -r elysium_testnet | cast to-dec
+# 604760    the same number HyperEVM returns
+```
 
 **Check the wiring.** The Beacon names the Receiver, and the Receiver names the Beacon's aliased
 address, the only sender it accepts:
